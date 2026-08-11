@@ -1,0 +1,4 @@
+product_id,product_name,brand,category,description,power,voltage
+MTR001,AC Induction Motor X100,Demo Motors,Industrial Motor,Heavy duty motor,5.5 kW,
+MTR002,Three Phase Motor T200,PowerTech,Industrial Motor,,,
+MTR003,Electric Motor E300,Demo Motors,Industrial Motor,Motor for conveyor systems,,

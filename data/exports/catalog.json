@@ -1,0 +1,38 @@
+[
+  {
+    "product_id": "MTR001",
+    "product_name": "AC Induction Motor X100",
+    "brand": "Demo Motors",
+    "category": "Industrial Motor",
+    "description": "Heavy duty motor",
+    "attributes": {},
+    "completeness_score": 0.0,
+    "confidence_score": 0.0,
+    "validation_status": "review_required",
+    "warnings": []
+  },
+  {
+    "product_id": "MTR002",
+    "product_name": "Three Phase Motor T200",
+    "brand": "PowerTech",
+    "category": "Industrial Motor",
+    "description": "",
+    "attributes": {},
+    "completeness_score": 0.0,
+    "confidence_score": 0.0,
+    "validation_status": "review_required",
+    "warnings": []
+  },
+  {
+    "product_id": "MTR003",
+    "product_name": "Electric Motor E300",
+    "brand": "Demo Motors",
+    "category": "Industrial Motor",
+    "description": "Motor for conveyor systems",
+    "attributes": {},
+    "completeness_score": 0.0,
+    "confidence_score": 0.0,
+    "validation_status": "review_required",
+    "warnings": []
+  }
+]

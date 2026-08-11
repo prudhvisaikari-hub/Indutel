@@ -1,0 +1,29 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# SQLite databases (mounted via volume at runtime)
+data/induintel.db
+data/*.db
+
+# Hugging Face model cache (downloaded fresh in container)
+.cache/
+
+# IDE and OS files
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Logs
+*.log

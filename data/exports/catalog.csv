@@ -1,0 +1,4 @@
+product_id,product_name,brand,category,completeness_score,confidence_score,validation_status
+MTR001,AC Induction Motor X100,Demo Motors,Industrial Motor,0.0,0.0,review_required
+MTR002,Three Phase Motor T200,PowerTech,Industrial Motor,0.0,0.0,review_required
+MTR003,Electric Motor E300,Demo Motors,Industrial Motor,0.0,0.0,review_required

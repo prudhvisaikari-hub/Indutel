@@ -1,0 +1,97 @@
+import json
+import re
+
+from app.ai.prompts import EXTRACTION_PROMPT, CORRECTION_PROMPT
+from app.ai.retriever import retrieve_context
+from app.models.product import AttributeValue, Evidence
+from app.config import settings
+
+
+def _call_llm(prompt: str) -> str:
+    """Call the configured LLM provider. Returns raw text response."""
+    if settings.llm_provider == "anthropic":
+        import anthropic
+        client = anthropic.Anthropic(api_key=settings.anthropic_api_key or None)
+        response = client.messages.create(
+            model=settings.llm_model,
+            max_tokens=1000,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        return "".join(block.text for block in response.content if block.type == "text")
+
+    raise ValueError(f"Unsupported llm_provider: {settings.llm_provider}")
+
+
+def _strip_json_fences(text: str) -> str:
+    text = text.strip()
+    text = re.sub(r"^```(json)?", "", text).strip()
+    text = re.sub(r"```$", "", text).strip()
+    return text
+
+
+def _parse_json(text: str) -> dict | None:
+    try:
+        return json.loads(_strip_json_fences(text))
+    except json.JSONDecodeError:
+        return None
+
+
+def extract_attribute(product_name: str, attribute: str, evidence_chunks: list[dict]) -> AttributeValue:
+    """Extract a single attribute using the LLM, grounded strictly in evidence.
+
+    Never falls back to model knowledge: if there is no evidence, or the
+    evidence doesn't support the attribute, the result is MISSING with
+    confidence 0.0.
+    """
+    if not evidence_chunks:
+        return AttributeValue(reason_code="MISSING", confidence=0.0)
+
+    evidence_text = "\n\n".join(
+        f"[source={c['source_id']} page={c.get('page')}] {c['text']}" for c in evidence_chunks
+    )
+
+    prompt = EXTRACTION_PROMPT.format(
+        product_name=product_name,
+        attribute=attribute,
+        evidence=evidence_text,
+    )
+
+    raw = _call_llm(prompt)
+    parsed = _parse_json(raw)
+
+    if parsed is None:
+        # one retry with a correction prompt
+        raw = _call_llm(CORRECTION_PROMPT.format(previous_response=raw))
+        parsed = _parse_json(raw)
+
+    if parsed is None:
+        # give up gracefully rather than fabricate a value
+        return AttributeValue(reason_code="EXTRACTION_FAILED", confidence=0.0)
+
+    evidence = []
+    if parsed.get("quote"):
+        evidence.append(Evidence(
+            source_id=parsed.get("source_id", evidence_chunks[0]["source_id"]),
+            source_name=evidence_chunks[0].get("source_name", ""),
+            page=parsed.get("page"),
+            quote=parsed["quote"],
+        ))
+
+    return AttributeValue(
+        value=parsed.get("value"),
+        normalized_value=parsed.get("normalized_value"),
+        unit=parsed.get("unit"),
+        confidence=float(parsed.get("confidence") or 0.0),
+        evidence=evidence,
+        reason_code=parsed.get("reason_code"),
+        conflict=bool(parsed.get("conflict", False)),
+    )
+
+
+def extract_all_attributes(product_id: str, product_name: str, attributes: list[str],
+                            chunks: list[dict] | None = None) -> dict[str, AttributeValue]:
+    results = {}
+    for attribute in attributes:
+        evidence_chunks = retrieve_context(product_id, attribute, chunks=chunks)
+        results[attribute] = extract_attribute(product_name, attribute, evidence_chunks)
+    return results

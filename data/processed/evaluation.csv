@@ -1,0 +1,4 @@
+product_id,attribute,expected_value,source_page
+MTR001,power,5.5 kW,2
+MTR001,voltage,415 V,2
+MTR001,frequency,50 Hz,2
