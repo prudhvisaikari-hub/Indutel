@@ -20,6 +20,33 @@ page = st.sidebar.radio(
     ],
 )
 
+st.sidebar.divider()
+st.sidebar.subheader("Settings")
+api_key = st.sidebar.text_input("Anthropic API Key", type="password")
+if st.sidebar.button("Save API Key"):
+    if api_key:
+        try:
+            with open(".env", "r") as f:
+                lines = f.readlines()
+            
+            key_found = False
+            for i, line in enumerate(lines):
+                if line.startswith("ANTHROPIC_API_KEY="):
+                    lines[i] = f"ANTHROPIC_API_KEY={api_key}\n"
+                    key_found = True
+            
+            if not key_found:
+                lines.append(f"\nANTHROPIC_API_KEY={api_key}\n")
+                
+            with open(".env", "w") as f:
+                f.writelines(lines)
+                
+            st.sidebar.success("API Key saved to .env file! Restart the backend if it's already running.")
+        except Exception as e:
+            st.sidebar.error(f"Failed to save: {e}")
+    else:
+        st.sidebar.error("Please enter a valid key.")
+
 # ---------------------------------------------------------------- Upload
 if page == "Upload Documents":
     st.header("Upload Documents")
