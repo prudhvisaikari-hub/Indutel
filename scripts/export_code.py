@@ -2,8 +2,8 @@ import os
 from pathlib import Path
 
 def generate_export():
-    root = Path(r"c:\Users\prudh\OneDrive\Apps\induintel")
-    out_file = Path(r"C:\Users\prudh\.gemini\antigravity-ide\brain\97f5d3f6-08dd-4ae3-9692-1ee946819613\complete_source_code.md")
+    root = Path(__file__).resolve().parent.parent
+    out_file = root / "complete_source_code.md"
     
     files_to_include = []
     

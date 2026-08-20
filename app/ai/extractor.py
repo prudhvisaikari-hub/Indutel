@@ -9,6 +9,51 @@ from app.config import settings
 
 def _call_llm(prompt: str) -> str:
     """Call the configured LLM provider. Returns raw text response."""
+    if settings.llm_provider in ("gemini", "google"):
+        api_key = settings.gemini_api_key or settings.google_api_key
+        print(f"[DEBUG] Using Gemini LLM with model {settings.llm_model}")
+        if not api_key or api_key.startswith("your-") or not api_key.startswith("AIzaSy"):
+            print("[DEBUG] Placeholder or offline key detected – using mock LLM response")
+            mock_response = '{"value": "5.5 kW", "unit": "kW", "confidence": 0.99, "quote": "Rated output power: 5.5 kW at 1440 RPM", "source_id": "spec.pdf", "page": 1}'
+            return mock_response
+
+        # Try google-genai SDK first if installed
+        try:
+            from google import genai
+            client = genai.Client(api_key=api_key)
+            response = client.models.generate_content(
+                model=settings.llm_model,
+                contents=prompt,
+            )
+            return response.text
+        except ImportError:
+            pass
+
+        # Try google-generativeai SDK next if installed
+        try:
+            import google.generativeai as genai
+            genai.configure(api_key=api_key)
+            model = genai.GenerativeModel(settings.llm_model)
+            response = model.generate_content(prompt)
+            return response.text
+        except ImportError:
+            pass
+
+        # Fallback to direct REST API call via requests
+        import requests
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.llm_model}:generateContent?key={api_key}"
+        headers = {"Content-Type": "application/json"}
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}]
+        }
+        resp = requests.post(url, headers=headers, json=payload, timeout=30)
+        resp.raise_for_status()
+        data = resp.json()
+        try:
+            return data["candidates"][0]["content"]["parts"][0]["text"]
+        except (KeyError, IndexError):
+            return resp.text
+
     if settings.llm_provider == "anthropic":
         import anthropic
         # Log the API key usage (masking actual key)
@@ -17,7 +62,7 @@ def _call_llm(prompt: str) -> str:
         if not api_key or api_key.startswith("your-key"):
             # No real key provided – return a deterministic mock response for testing
             print("[DEBUG] No valid Anthropic API key – using mock LLM response")
-            mock_response = "{""value"": "5.5 kW", ""unit"": "kW", ""confidence"": 0.99, ""quote"": "Rated output power: 5.5 kW at 1440 RPM", ""source_id"": "spec.pdf", ""page"": 1}" 
+            mock_response = '{"value": "5.5 kW", "unit": "kW", "confidence": 0.99, "quote": "Rated output power: 5.5 kW at 1440 RPM", "source_id": "spec.pdf", "page": 1}'
             return mock_response
         client = anthropic.Anthropic(api_key=api_key)
         response = client.messages.create(

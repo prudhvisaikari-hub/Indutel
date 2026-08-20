@@ -52,14 +52,24 @@ def check_env_file():
     from dotenv import load_dotenv
     load_dotenv()
 
-    key = os.environ.get("ANTHROPIC_API_KEY", "")
-    if not key or key == "your-key-here":
-        fail("ANTHROPIC_API_KEY is not set (still the placeholder). "
-             "Edit .env and add your real key from console.anthropic.com")
-        results["api_key_set"] = False
+    provider = os.environ.get("LLM_PROVIDER", "gemini").lower()
+    if provider in ("gemini", "google"):
+        key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY", "")
+        if not key or key == "your-key-here":
+            fail("GEMINI_API_KEY is not set (still the placeholder). Edit .env and add your key.")
+            results["api_key_set"] = False
+        else:
+            ok(f"GEMINI_API_KEY is set (starts with {key[:8]}...)")
+            results["api_key_set"] = True
     else:
-        ok(f"ANTHROPIC_API_KEY is set (starts with {key[:8]}...)")
-        results["api_key_set"] = True
+        key = os.environ.get("ANTHROPIC_API_KEY", "")
+        if not key or key == "your-key-here":
+            fail("ANTHROPIC_API_KEY is not set (still the placeholder). "
+                 "Edit .env and add your real key from console.anthropic.com")
+            results["api_key_set"] = False
+        else:
+            ok(f"ANTHROPIC_API_KEY is set (starts with {key[:8]}...)")
+            results["api_key_set"] = True
 
 
 def check_live_llm_extraction():

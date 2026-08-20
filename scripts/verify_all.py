@@ -2,7 +2,7 @@
 """
 InduIntel one-shot verification runner.
 Run this after you have:
-  - ANTHROPIC_API_KEY set in .env
+  - GEMINI_API_KEY set in .env
   - Docker Desktop running
 
 Usage:
@@ -59,7 +59,7 @@ if not passed:
 
 # ── 2. Verify setup ────────────────────────────────────────────────────────────
 section("2. verify_setup.py (embeddings, LLM, Docker, Postgres)")
-r = run("python scripts/verify_setup.py")
+r = run_py(["scripts/verify_setup.py"])
 # parse individual results from output
 output = strip_ansi(r.stdout + r.stderr)
 for line in output.splitlines():

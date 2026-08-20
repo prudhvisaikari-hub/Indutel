@@ -6,7 +6,15 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 # services. Point DATABASE_URL at a real Postgres instance in production —
 # no code changes needed, SQLAlchemy handles both dialects.
 #   e.g. postgresql+psycopg2://user:password@localhost:5432/induintel
-DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///./data/induintel.db")
+# Resolve DB URL: env var overrides config, else use settings.postgres_url (PostgreSQL), else fallback to local SQLite for dev
+from app.config import settings
+env_url = os.getenv("DATABASE_URL")
+if env_url:
+    DATABASE_URL = env_url
+elif getattr(settings, "postgres_url", None):
+    DATABASE_URL = settings.postgres_url
+else:
+    DATABASE_URL = "sqlite:///./data/induintel.db"
 
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 

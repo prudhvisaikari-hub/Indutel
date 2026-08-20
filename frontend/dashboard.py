@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 import requests
 import pandas as pd
@@ -22,30 +23,58 @@ page = st.sidebar.radio(
 
 st.sidebar.divider()
 st.sidebar.subheader("Settings")
-api_key = st.sidebar.text_input("Anthropic API Key", type="password")
-if st.sidebar.button("Save API Key"):
-    if api_key:
-        try:
-            with open(".env", "r") as f:
-                lines = f.readlines()
-            
-            key_found = False
-            for i, line in enumerate(lines):
-                if line.startswith("ANTHROPIC_API_KEY="):
-                    lines[i] = f"ANTHROPIC_API_KEY={api_key}\n"
-                    key_found = True
-            
-            if not key_found:
-                lines.append(f"\nANTHROPIC_API_KEY={api_key}\n")
-                
-            with open(".env", "w") as f:
-                f.writelines(lines)
-                
-            st.sidebar.success("API Key saved to .env file! Restart the backend if it's already running.")
-        except Exception as e:
-            st.sidebar.error(f"Failed to save: {e}")
-    else:
-        st.sidebar.error("Please enter a valid key.")
+
+# Check if GEMINI_API_KEY is configured
+gemini_key = os.getenv("GEMINI_API_KEY")
+if not gemini_key and os.path.exists(".env"):
+    with open(".env", "r") as f:
+        for line in f:
+            if line.startswith("GEMINI_API_KEY="):
+                gemini_key = line.split("=", 1)[1].strip()
+                break
+
+if gemini_key:
+    st.sidebar.success("🟢 API Key Configured (.env)")
+    with st.sidebar.expander("Update API Key"):
+        new_key = st.text_input("New Gemini API Key", type="password")
+        if st.button("Update Key"):
+            if new_key:
+                try:
+                    with open(".env", "r") as f:
+                        lines = f.readlines()
+                    key_found = False
+                    for i, line in enumerate(lines):
+                        if line.startswith("GEMINI_API_KEY="):
+                            lines[i] = f"GEMINI_API_KEY={new_key}\n"
+                            key_found = True
+                    if not key_found:
+                        lines.append(f"\nGEMINI_API_KEY={new_key}\n")
+                    with open(".env", "w") as f:
+                        f.writelines(lines)
+                    st.success("Updated! Please refresh.")
+                except Exception as e:
+                    st.error(f"Error: {e}")
+else:
+    api_key = st.sidebar.text_input("Gemini API Key", type="password")
+    if st.sidebar.button("Save API Key"):
+        if api_key:
+            try:
+                with open(".env", "r") as f:
+                    lines = f.readlines()
+                key_found = False
+                for i, line in enumerate(lines):
+                    if line.startswith("GEMINI_API_KEY="):
+                        lines[i] = f"GEMINI_API_KEY={api_key}\n"
+                        key_found = True
+                if not key_found:
+                    lines.append(f"\nGEMINI_API_KEY={api_key}\n")
+                with open(".env", "w") as f:
+                    f.writelines(lines)
+                st.sidebar.success("API Key saved to .env file!")
+            except Exception as e:
+                st.sidebar.error(f"Failed to save: {e}")
+        else:
+            st.sidebar.error("Please enter a valid key.")
 
 # ---------------------------------------------------------------- Upload
 if page == "Upload Documents":
